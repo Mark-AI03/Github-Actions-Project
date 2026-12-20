@@ -9,7 +9,7 @@ on:
 jobs:
   # Job 1 - Compile --> Scan
   compile:
-    runs-on: ubuntu-latest # shared runner defined by github
+    runs-on: self-hosted # shared runner defined by github
 
     steps:
     #action 1 - Clone the repository
@@ -31,7 +31,7 @@ jobs:
   # Job 2 - Security Checks
   security-check:
     needs: compile
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
 
     # action 1
