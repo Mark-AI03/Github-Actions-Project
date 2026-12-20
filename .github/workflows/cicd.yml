@@ -38,6 +38,16 @@ jobs:
     - name: clone repository
       uses: actions/checkout@v4
 
+    - name: Set up Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: "17"
+        distribution: "temurin"
+        cache: maven
+
+    - name: Download dependencies
+      run: mvn dependency:resolve
+
     # action 2 - Trivy Installation and Scan
     - name: Trivy Installation
       run: |
