@@ -1,3 +1,5 @@
+# seperate jobs run in an isolated environment
+
 name: CICD Pipeline
 
 on:
@@ -5,14 +7,16 @@ on:
     branches: [ "master" ]
 
 jobs:
+  # Job 1 - Compile --> Scan
   compile:
     runs-on: ubuntu-latest # shared runner defined by github
 
     steps:
-    #action 1
-    - uses: actions/checkout@v4 # actions defined inside github actions
+    #action 1 - Clone the repository
+    - name: Clone repository
+      uses: actions/checkout@v4
 
-    # action 2
+    # action 2 - Set up Java environment
     - name: Set up JDK 17
       uses: actions/setup-java@v4
       with:
@@ -20,6 +24,35 @@ jobs:
         distribution: 'temurin'
         cache: maven
 
-    # action 3
+    # action 3 - Build with Maven
     - name: Build with Maven
       run: mvn -B package --file pom.xml
+
+  # Job 2 - Security Checks
+  security-check:
+    needs: compile
+    runs-on: ubuntu-latest
+    steps:
+
+    # action 1
+    - name: clone repository
+      uses: actions/checkout@v4
+
+    # action 2 - Trivy Installation and Scan
+    - name: Trivy Installation
+      run: |
+        sudo apt-get install wget gnupg
+        wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor | sudo tee /usr/share/keyrings/trivy.gpg > /dev/null
+        echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | sudo tee -a /etc/apt/sources.list.d/trivy.list
+        sudo apt-get update -y
+        sudo apt-get install trivy
+
+    - name: Trivy Scan
+      run: trivy fs --format table -o trivy-report.json .
+
+    # action 3 - Gitleaks Installation and Scan
+    - name: Gitleaks Installation
+      run: sudo apt install gitleaks -y
+
+    - name: Gitleaks Code Scan
+      run: gitleaks detect --source . -r gitleaks-report.json -f json
