@@ -69,6 +69,7 @@ jobs:
 
 
   test:
+    needs: security-check
     runs-on: self-hosted # shared runner defined by github
 
     steps:
